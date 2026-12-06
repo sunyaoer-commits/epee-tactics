@@ -27,9 +27,11 @@ h1{font-size:22px;margin:0;line-height:1.2}h2{font-size:19px;margin:18px 0 8px;l
 .top{background:var(--steel);color:#fff;padding:12px 0}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .top .sub{font-size:13px;color:#a9b4bc}
-.lang{display:flex;background:#2b343b;border-radius:99px;padding:3px}
-.lang button{border:0;background:none;color:#c3ccd2;border-radius:99px;padding:6px 12px;min-height:36px;font-size:14px}
+.lang{flex:none;display:flex;background:#2b343b;border-radius:99px;padding:3px}
+.lang button{white-space:nowrap;border:0;background:none;color:#c3ccd2;border-radius:99px;padding:6px 12px;min-height:36px;font-size:14px}
 .lang button.on{background:#fff;color:var(--steel);font-weight:700}
+.top .wrap{flex-wrap:nowrap}
+@media(max-width:420px){.top{padding:8px 0}h1{font-size:18px}.top .sub{font-size:12px}.lang button{padding:5px 9px;font-size:13px;min-height:38px}.seg button{min-height:38px}.board{padding:8px 10px 6px}.num{font-size:28px}.view{padding-top:10px}}
 .pill{background:#2b343b;border-radius:99px;padding:4px 10px;font-size:13px;color:#d9e1e6;white-space:nowrap}
 </style>
 <header class="top"><div class="wrap">
@@ -131,7 +133,7 @@ input[type=text],select{font:inherit;font-size:16px;width:100%;padding:10px;bord
 <style>
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--steel);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav button{background:none;border:0;color:#a9b4bc;padding:8px 2px;min-height:58px;font-size:12px;line-height:1.25}
-nav button b{display:block;font-size:15px;color:#fff;font-weight:600}
+nav button b{white-space:nowrap;display:block;font-size:15px;color:#fff;font-weight:600}
 nav button.on{color:#fff;box-shadow:inset 0 3px 0 var(--red)}
 </style>
 <nav id="nav">
@@ -149,7 +151,7 @@ const fill=(s,o)=>s.replace(/\{(\w+)\}/g,(m,k)=>o[k]);
 /* ===== 界面文字 / UI strings ===== */
 const U={
  title:['重剑战术脑','Épée Tactics Brain'],sub:['每天10分钟，把战术变成反应','10 minutes a day: tactics into reflexes'],
- today:['今日 {n} 题','Today: {n}'],mGen:['随机局面（无限）','Random situations'],mFix:['精选 22 题','22 core questions'],
+ today:['今日 {n} 题','Today: {n}'],mGen:['随机局面（无限）','Random (endless)'],mFix:['精选 22 题','22 core'],
  timer:['每步限时 8 秒','8-second limit per step'],
  qnote:['随机局面每题分两步：先判断大方向（由比分、时间、位置决定），再选对这个对手的手段（由对手类型和上一剑决定）。出题规则依据庹教练讲义，见“四部曲”页底部，待教练审核。哪类对手答错多，就会多出哪类。','Each random situation has two steps: first the overall direction (set by score, time and position), then the method for this opponent (set by opponent type and the last touch). The rules come from Coach Tuo\'s handout — see the bottom of the "Plan" tab — and are pending the coach\'s review. Opponent types you miss more will come up more often.'],
  stat:['累计 {n} 步 · 正确率 {p}%','{n} answered · {p}% correct'],
@@ -443,7 +445,7 @@ function rules(){const T=(h,rows)=>`<div class="card"><table class="stack"><thea
  `<p class="small">${en?'Combinations: 7 score gaps × 3 time bands × 5 positions × 5 opponent types × 7 last-touch cases × 2 formats ≈ 7,000 situations. But there are only 9 directions (Table 1) × 5 methods (Table 3) = 45 correct-answer pairs. The situation keeps changing; these 45 judgements are what she is building.':'组合数：比分差7种 × 时间3档 × 位置5个 × 对手5类 × 上一剑7种 × 赛制2种，约7,000种局面；但对应的正确答案只有表1的9种 × 表3的5种 = 45种组合。局面一直在变，背后要形成的判断就是这45个。'}</p>`}
 
 /* 导航与语言 */
-const NAV={quiz:[['情景','判断'],['Scenarios','Decide']],chain:[['连续剑','下一剑'],['Chains','Next touch']],rout:[['剑间','30秒'],['Between','30 sec']],log:[['复盘','记录'],['Review','Log']],ref:[['四部曲','讲义'],['Plan','Handout']]};
+const NAV={quiz:[['情景','判断'],['Quiz','Decide']],chain:[['连续剑','下一剑'],['Chains','Sequence']],rout:[['剑间','30秒'],['Reset','30 sec']],log:[['复盘','记录'],['Review','Log']],ref:[['四部曲','讲义'],['Plan','Handout']]};
 let view='quiz';
 const go=v=>{view=v;document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));clearInterval(tmr);
  if(v==='quiz')nextQ();if(v==='chain')chains();if(v==='rout')rout();if(v==='log')log();if(v==='ref'){document.getElementById('refBody').innerHTML=REF[lang];document.getElementById('rules').innerHTML=rules()}window.scrollTo(0,0)};
