@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>重剑战术脑</title>
+<style>
+/* VOICE: 冷静、像教练在场边说话；短句，不说教 / calm, coach-at-the-strip
+   IDEA: 重剑计分器 + 剑道 —— 每道题都是一块记分牌和一条剑道
+   PICTURE: 剑道示意图标出你和对手的位置、警告区；记分器红绿灯显示比分
+   COLOUR and TYPE: 钢灰深底记分器、白色剑道、红灯(我)绿灯(对手)，系统字体（国内可用）
+   LAYOUT: 手机单列；顶部语言切换；底部固定标签栏 */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f3,#0f1316);--card:light-dark(#fff,#1a2025);--ink:light-dark(#141a1f,#e9eef1);--mute:light-dark(#5b6670,#9aa6af);--line:light-dark(#d6dce1,#2c353c);--steel:#1c2328;--red:#e8251a;--grn:#12b76a;--acc:light-dark(#0b5cad,#6fb2ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:0 14px}
+h1{font-size:22px;margin:0;line-height:1.2}h2{font-size:19px;margin:18px 0 8px;line-height:1.3}
+.small{font-size:13px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--steel);color:#fff;padding:12px 0}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.top .sub{font-size:13px;color:#a9b4bc}
+.lang{display:flex;background:#2b343b;border-radius:99px;padding:3px}
+.lang button{border:0;background:none;color:#c3ccd2;border-radius:99px;padding:6px 12px;min-height:36px;font-size:14px}
+.lang button.on{background:#fff;color:var(--steel);font-weight:700}
+.pill{background:#2b343b;border-radius:99px;padding:4px 10px;font-size:13px;color:#d9e1e6;white-space:nowrap}
+</style>
+<header class="top"><div class="wrap">
+  <div><h1 data-u="title">重剑战术脑</h1><div class="sub"><span data-u="sub"></span> · <span id="streak"></span></div></div>
+  <div class="lang" id="lang"><button data-l="zh">中文</button><button data-l="en">English</button></div>
+</div></header>
+
+<style>
+.view{display:none;padding-top:14px}.view.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.board{background:var(--steel);border-radius:12px;padding:10px 12px 8px;color:#fff}
+.score{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+.side{display:flex;align-items:center;gap:8px;font-size:13px;color:#c3ccd2}.side.r{justify-content:flex-end;text-align:end}
+.lamp{width:14px;height:14px;border-radius:50%;flex:none}.lamp.me{background:var(--red);box-shadow:0 0 10px var(--red)}.lamp.op{background:var(--grn);box-shadow:0 0 10px var(--grn)}
+.num{font:700 34px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:2px;text-align:center;white-space:nowrap}
+.meta{display:flex;justify-content:space-between;font-size:13px;color:#a9b4bc;margin-top:4px;gap:8px;flex-wrap:wrap}
+.piste{display:block;width:100%;height:auto;margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.chip{font-size:13px;border:1px solid var(--line);border-radius:99px;padding:3px 10px;background:var(--bg)}
+.chip.k{border-color:var(--acc);color:var(--acc)}
+.last{font-size:15px;background:var(--bg);border-radius:10px;padding:8px 10px;margin:8px 0;border-inline-start:4px solid var(--mute)}
+.q{font-weight:700;font-size:17px;margin:10px 0}
+.opt{display:block;width:100%;text-align:start;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;min-height:48px;line-height:1.45}
+.opt.ok{border-color:var(--grn);background:color-mix(in srgb,var(--grn) 12%,var(--card))}
+.opt.no{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--card))}
+.opt:disabled{cursor:default}
+.fb{border-radius:12px;padding:12px;margin-top:10px;background:var(--bg)}
+.fb b{display:block;margin-bottom:4px}
+.tag{display:inline-block;font-size:13px;color:var(--acc);margin-top:6px}
+.bar{height:6px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;background:var(--acc);width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{border:0;border-radius:12px;padding:12px 16px;min-height:46px;background:var(--acc);color:#fff;font-weight:700}
+.btn.g{background:var(--bg);color:var(--ink);border:1px solid var(--line);font-weight:500}
+.tog{display:flex;align-items:center;gap:8px;font-size:15px}.tog input{width:22px;height:22px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;margin-bottom:10px}
+.seg button{border:0;background:none;border-radius:9px;min-height:42px;font-size:15px}.seg button.on{background:var(--steel);color:#fff;font-weight:700}
+.step{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}
+</style>
+
+<main class="wrap">
+<section class="view on" id="v-quiz">
+  <div class="seg" id="mode"><button data-m="gen" data-u="mGen"></button><button data-m="fix" data-u="mFix"></button></div>
+  <div class="row" style="justify-content:space-between;margin-bottom:10px">
+    <label class="tog"><input type="checkbox" id="timer"> <span data-u="timer"></span></label>
+    <span class="small" id="qstat"></span>
+  </div>
+  <div id="quiz"></div>
+  <p class="small" data-u="qnote"></p>
+</section>
+
+<section class="view" id="v-chain">
+  <h2 data-u="chH"></h2>
+  <p class="small" style="margin-top:0" data-u="chP"></p>
+  <div id="chainList"></div><div id="chain"></div>
+</section>
+
+<style>
+.steps{list-style:none;padding:0;margin:10px 0}
+.steps li{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--card)}
+.steps li.done{opacity:.55}
+.steps button{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid var(--acc);background:none;font-weight:700;color:var(--acc)}
+.steps li.done button{background:var(--acc);color:#fff}
+.pick{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.pick button{border:1.5px solid var(--line);background:var(--card);border-radius:99px;padding:8px 12px;min-height:44px;font-size:15px}
+.pick button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,var(--card));color:var(--acc);font-weight:700}
+</style>
+<section class="view" id="v-rout">
+  <h2 data-u="rtH"></h2>
+  <p class="small" style="margin-top:0" data-u="rtP"></p>
+  <div id="rout"></div>
+</section>
+
+<style>
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap}
+.warn{border-inline-start:4px solid var(--red);background:color-mix(in srgb,var(--red) 8%,var(--card));padding:10px;border-radius:10px;margin:8px 0}
+input[type=text],select{font:inherit;font-size:16px;width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:46px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tl{list-style:none;padding:0;margin:8px 0;font-size:15px}
+.tl li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.w{color:var(--grn);font-weight:700}.l{color:var(--red);font-weight:700}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;color:var(--mute);font-size:13px}}
+</style>
+<section class="view" id="v-log">
+  <h2 data-u="lgH"></h2>
+  <p class="small" style="margin-top:0" data-u="lgP"></p>
+  <div id="log"></div><div id="stats"></div>
+</section>
+
+<style>
+.ref h3{font-size:17px;margin:14px 0 4px}
+.ref ol{padding-inline-start:22px;margin:4px 0}.ref li{margin:6px 0}
+.ref dt{font-weight:700;margin-top:8px}.ref dd{margin:2px 0 0 0;color:var(--mute)}
+</style>
+<section class="view ref" id="v-ref"><div id="refBody"></div><div id="rules"></div></section>
+</main>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--steel);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{background:none;border:0;color:#a9b4bc;padding:8px 2px;min-height:58px;font-size:12px;line-height:1.25}
+nav button b{display:block;font-size:15px;color:#fff;font-weight:600}
+nav button.on{color:#fff;box-shadow:inset 0 3px 0 var(--red)}
+</style>
+<nav id="nav">
+  <button data-v="quiz" class="on"></button><button data-v="chain"></button><button data-v="rout"></button><button data-v="log"></button><button data-v="ref"></button>
+</nav>
+
+<script>
+{
+const S={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let lang=S.get('ep_lang','zh');
+const P=x=>Array.isArray(x)?x[lang==='en'?1:0]:x;
+const fill=(s,o)=>s.replace(/\{(\w+)\}/g,(m,k)=>o[k]);
+
+/* ===== 界面文字 / UI strings ===== */
+const U={
+ title:['重剑战术脑','Épée Tactics Brain'],sub:['每天10分钟，把战术变成反应','10 minutes a day: tactics into reflexes'],
+ today:['今日 {n} 题','Today: {n}'],mGen:['随机局面（无限）','Random situations'],mFix:['精选 22 题','22 core questions'],
+ timer:['每步限时 8 秒','8-second limit per step'],
+ qnote:['随机局面每题分两步：先判断大方向（由比分、时间、位置决定），再选对这个对手的手段（由对手类型和上一剑决定）。出题规则依据庹教练讲义，见“四部曲”页底部，待教练审核。哪类对手答错多，就会多出哪类。','Each random situation has two steps: first the overall direction (set by score, time and position), then the method for this opponent (set by opponent type and the last touch). The rules come from Coach Tuo\'s handout — see the bottom of the "Plan" tab — and are pending the coach\'s review. Opponent types you miss more will come up more often.'],
+ stat:['累计 {n} 步 · 正确率 {p}%','{n} answered · {p}% correct'],
+ chH:['连续剑：下一剑要和上一剑有关系','Touch chains: each touch connects to the last'],
+ chP:['一场比赛是一串连起来的剑。每一步都会告诉你上一剑的结果，你要据此决定下一剑。','A bout is a chain of touches. Each step tells you how the last touch went; decide the next one from that.'],
+ rtH:['剑间30秒：每一剑之前都走一遍','30 seconds between touches: run this every time'],
+ rtP:['裁判喊“En garde”之前的那几秒，就是你思考的时间。把下面5步念出来，点一下打勾。','The seconds before "En garde" are your thinking time. Say the 5 steps out loud and tap each one.'],
+ lgH:['赛后复盘：找出自己的规律','Bout review: find your patterns'],
+ lgP:['比赛时或赛后看录像，每一剑点两下：先选动作，再点结果。几场之后就能看出哪个动作总在丢分。','During a bout or watching video, two taps per touch: the action, then the result. After a few bouts you will see which action keeps losing.'],
+ me:['我','Me'],opp:['对手','Opp'],left:['剩余','Left'],oppIs:['对手：','Opponent: '],
+ right:['对了','Correct'],wrong:['不对','Not quite'],late:['超时了：赛场上犹豫就是失分','Too slow: hesitation loses touches'],
+ rethink:['再想想','Think again'],correctIs:['正确思路：','The right idea: '],next:['下一题','Next'],
+ q1:['① 这一剑的大方向是？','① What is the overall direction for this touch?'],q2:['② 对手是{o}，这一剑用什么？','② Opponent is a {o}. What do you use?'],
+ linkH:['下一剑和上一剑的关系','How this touch connects to the last'],
+ lkL:['上一剑的动作已经失分，这剑要换思路（切记4）。','That action just lost a touch — change your thinking (Rule 4).'],
+ lkW:['上一剑得分了，他一定会调整：想想他会怎么防你上一剑的动作。','You just scored — they will adjust. How will they defend against your last action?'],
+ lkDu:['领先时双中对你不坏。','When ahead, a double does not hurt you.'],lkDd:['落后时双中对你没用。','When behind, a double does nothing for you.'],lkDt:['平分时双中两人各加1分。','When tied, a double gives each of you a touch.'],
+ lkF:['第一剑先观察他是什么类型。','First touch: find out what type they are.'],
+ second:['别忘了第二下：打完立刻衔接保护或第二次进攻（切记2）。','Do not forget the second action: link straight into a counter or a second attack (Rule 2).'],
+ touchN:['{c} · 第 {k} / {n} 剑','{c} · touch {k} of {n}'],touches3:['3剑','3 touches'],
+ chDone3:['每一剑都和上一剑连起来了。','Every touch connected to the one before.'],chDoneX:['回头看看错的那一剑：它和上一剑的结果有什么关系？','Look back at the touch you missed: how did it relate to the result before it?'],
+ again:['再来一次','Again'],other:['换一组','Another chain'],
+ rS:['比分：{a}:{b}，我{s}','Score: {a}:{b}, I am {s}'],rT:['时间：剩余 {t}','Time: {t} left'],rZ:['位置：我在{z}','Position: I am in {z}'],rO:['对手：{o}，{d}；{l}','Opponent: {o}, {d}. {l}'],
+ r5a:['我这一剑打什么：','This touch I will:'],r5b:['第二下准备：','Second action ready:'],
+ rChk:['看教练原则','Coach\'s principle'],rNew:['换一个局面','New situation'],rPick:['先选这一剑打什么','Pick this touch\'s action first'],
+ rLeadB:['领先在后场：不要被动等待，动作主动做，步伐主动调动，抓他向前、不愿退时打；想反攻就别提前暴露。','Ahead in your back half: never wait passively. Make your own actions, move your feet, hit when they come forward and won\'t retreat. If you plan to counter, don\'t show it early.'],
+ rLead:['领先：保持主动和控制；重剑双中对你有利。','Ahead: stay active and in control; in épée a double helps you.'],
+ rTrail:['落后：向前打，先想好他攻出来的保护战术，不暴露意图，压到警告区、他不愿再退时进攻。','Behind: fence forward. Plan your counter for when they attack out, hide your intention, push them into their warning zone and attack when they won\'t retreat.'],
+ rTie:['平分：在控制中打，用假防假反把他的动作引出来。','Tied: fence from control, use fake parries and fake counters to draw out their action.'],
+ rDirect:[' 注意切记第3条：进攻先从浅点找打身体的机会。',' Rule 3: look for the body through the hand first.'],
+ rLost:[' 上一剑失分了：这一剑别用同一个动作（切记4）。',' You lost the last touch: don\'t use the same action (Rule 4).'],
+ rNo2:[' 你还没选第二下！切记第2条：不能打一下就松。',' No second action chosen! Rule 2: never relax after one action.'],
+ rLasts:[['上一剑你打浅点被他抢攻中了','Last touch: you went for the hand and they attacked into it'],['上一剑你防守还击得分了','Last touch: you scored with a parry-riposte'],['上一剑双中','Last touch: double'],['上一剑你直接进攻落空','Last touch: your direct attack missed'],['上一剑他退，你没追','Last touch: they retreated and you didn\'t follow']],
+ lgName:['对手名字','Opponent name'],lgStart:['开始记录','Start'],lgAct:['① 这一剑的关键动作','① Key action this touch'],lgRes:['② 结果','② Result'],
+ lgW:['我得分','I scored'],lgL:['我失分','They scored'],lgD:['双中','Double'],lgUndo:['撤销上一剑','Undo'],lgEnd:['结束这场','End bout'],
+ lgPickFirst:['先选动作','Pick an action first'],lgRep:['「{a}」这场已经失分 {n} 次：切记第4条，换战术','"{a}" has lost {n} touches this bout. Rule 4: change tactics'],
+ lgNone:['还没有记录。打完第一场就会看到统计。','No bouts yet. Stats appear after your first bout.'],
+ lgAll:['全部比赛统计（{n} 场）','All bouts ({n})'],lgAction:['动作','Action'],lgWin:['得','Won'],lgLose:['失','Lost'],lgDbl:['双','Dbl'],
+ lgBySit:['按局面','By score situation'],lgSit:['局面','Situation'],lgCopy:['复制统计发给教练','Copy stats for the coach'],lgCopied:['已复制','Copied'],lgCopyFail:['复制失败，请截图','Copy failed, take a screenshot'],
+ lgSum:['击剑复盘（{n}场）','Fencing review ({n} bouts)'],when:['{s}时','When {s}'],
+ sit:{lead:['领先','ahead'],tie:['平分','tied'],trail:['落后','behind']},
+ res:{W:['得','W'],L:['失','L'],D:['双','D']}
+};
+const u=(k,o)=>{const v=P(U[k]);return o?fill(v,o):v};
+
+const Z=[['我方警告区','your warning zone'],['我方后场','your back half'],['中场','the middle'],['对方后场','their back half'],['对方警告区','their warning zone']];
+const OPP={冲:[['冲型','Rusher'],['爱主动压上来进攻','loves to press forward and attack']],退:[['退型','Retreater'],['你一动他就退','backs off as soon as you move']],等:[['等型','Waiter'],['死等你最后一下出手','waits for your final action']],反:[['反型','Counter-attacker'],['爱反攻、抢攻你的浅点','counters or attacks into your hand attacks']],防:[['防型','Parrier'],['爱防守还击','loves to parry-riposte']],未知:[['未知','Unknown'],['还不了解他','you don\'t know them yet']]};
+const on=k=>P(OPP[k][0]),od=k=>P(OPP[k][1]);
+const FMT=[['小组赛','Pool'],['淘汰赛','DE']];
+const ACT=[['直接进攻·身体','Direct attack, body'],['打浅点','Hand/arm attack'],['打下线','Foot/leg attack'],['假打浅点','Fake to hand'],['防守还击','Parry-riposte'],['反攻','Counter-attack'],['抢攻','Attack into prep'],['下蹲','Duck'],['跟进','Follow-in']];
+const SEC=[['防','Parry'],['反','Counter'],['抢','Attack into it'],['蹲','Duck'],['跟','Follow-in'],['再打浅点','Hand again']];
+const state=s=>{const d=s.me-s.op;return lang==='en'?(d>0?`Up ${d}`:d<0?`Down ${-d}`:'Tied'):(d>0?`领先 ${d}`:d<0?`落后 ${-d}`:'平分')};
+
+/* ===== 精选题库 / core question bank ===== */
+const QS=[
+{id:1,f:1,me:12,op:10,t:'1:30',z:1,opp:'冲',last:['对手一直往前压，不愿意退。','They keep pressing forward and won\'t back up.'],q:['你领先，在后场。这一剑怎么打？','You\'re ahead, in your back half. How do you fence this touch?'],o:[['退到底线附近，等他出手再防','Retreat near your end line, wait for their attack, then parry'],['主动调动步伐，用假防假反控制，抓他向前、不愿退的时候打','Move actively, control with fake parries and fake counters, hit when they come forward and won\'t retreat'],['直接冲出去打身体，速战速决','Charge straight at the body to finish fast'],['原地不动，把时间耗掉','Stand still and run down the clock']],a:1,why:['领先在后场，第一不要被动等待：动作主动做，步伐主动调动，抓他向前、不愿退的时候打。','Ahead in your back half: never wait passively. Make your own actions, move your feet, and hit when they step forward and won\'t retreat.'],tag:['领先·后场','Ahead · back half']},
+{id:2,f:1,me:9,op:11,t:'1:00',z:2,opp:'退',last:['两剑落后。','Down by two.'],q:['落后2剑，还剩1分钟，怎么打？','Down 2 with a minute left. Plan?'],o:[['站着等他来，靠防守还击追分','Stand and wait, catch up with parry-ripostes'],['向前压，先想好他攻出来时我的保护战术，压到他警告区再进攻','Press forward, plan your counter for when they attack out, push them to their warning zone, then attack'],['一出手就远距离长冲打身体','Open with a long lunge at the body from far away'],['向前猛压，不管他反不反','Press hard regardless of whether they counter']],a:1,why:['落后肯定要向前打。向前时首先想到对方攻出来的保护战术；把他压到警告线区域，在他不愿意再退时进攻。','Behind, you must fence forward. While pressing, first think about their attack and your counter; push them into the warning zone and attack when they refuse to retreat.'],tag:['落后','Behind']},
+{id:3,f:0,me:2,op:2,t:'2:10',z:2,opp:'反',last:['上一剑：你直接进攻打身体，被他反攻打中。','Last touch: you attacked the body directly and got hit by their counter-attack.'],q:['下一剑怎么调整？','How do you adjust this touch?'],o:[['同样的进攻再来一次，速度更快','The same attack again, just faster'],['假打浅点，引他反出来，准备好第二下（防或抢）','Fake to the hand to draw their counter, second action (parry or attack into it) ready'],['改成一直退，等他进攻','Keep retreating and wait for their attack'],['换打下线，直接冲脚','Switch to a direct attack to the foot']],a:1,why:['切记第4条：不要在同一个动作上重复失分。他爱反，就用假打浅点把反引出来，再用保护战术吃掉它。','Rule 4: don\'t lose twice to the same action. They love to counter, so fake to the hand to draw it out, then score with your counter tactic.'],tag:['切记4 · 四部曲3','Rule 4 · Step 3']},
+{id:4,f:1,me:7,op:7,t:'2:00',z:2,opp:'等',last:['你真打、假打浅点，他都坚决不出。','Real or fake hand attacks: they refuse to react.'],q:['他在死等你的最后一下。怎么办？','They are waiting for your final action. What now?'],o:[['干脆直接冲身体','Just go straight at the body'],['反复二次、三次打浅点，找打身体或下线的机会','Repeat hand attacks two or three times to open the body or foot'],['你也不动，跟他耗','Don\'t move either, outwait them'],['打一下就撤回来，重新开始','Attack once, pull back and restart']],a:1,why:['四部曲第4条：对方坚决不出，说明他在等你最后一下，需要反复的二次、三次打浅点，才能找到打身体和下线的机会。','Step 4: if they refuse to react, they are waiting for your last action. Repeat hand attacks two or three times to open up the body and foot.'],tag:['四部曲4','Step 4']},
+{id:5,f:0,me:3,op:3,t:'1:20',z:2,opp:'反',last:['你真打浅点，他马上抢攻出来。','You go for the hand for real and they immediately attack into it.'],q:['真打浅点之前，你脑子里应该已经准备好什么？','Before attacking the hand, what should already be ready in your head?'],o:[['打完就放松，回到实战姿势','Relax after it and reset to en garde'],['打完立刻衔接保护动作（防、蹲、再抢）','Link straight into a counter action (parry, duck, attack into it)'],['准备再打一次浅点','Another hand attack'],['准备往后跑','Running backwards']],a:1,why:['真打浅点时对方最容易抢攻和跟进，所以浅点要快，打完后衔接的保护动作也一定要快。切记第2条：不能打一下就松。','When you really attack the hand, opponents most easily attack into it or follow in. So it must be fast, and the counter after it must be fast too. Rule 2: never relax after one action.'],tag:['四部曲3 · 切记2','Step 3 · Rule 2']},
+{id:6,f:1,me:5,op:6,t:'2:40',z:3,opp:'退',last:['你一向前，他就退一步。','Every time you move forward, they step back.'],q:['他退了一步，你想打身体或下线，合适吗？','They just stepped back. Good time to attack body or foot?'],o:[['合适，追着打身体','Yes, chase them to the body'],['要慎重；打浅点更合理，引他抢出来或跟进来，再打保护战术','Be careful. The hand is smarter: draw them to attack out or follow in, then counter'],['合适，追着打下线','Yes, chase them to the foot'],['不打了，退回中场','No, go back to the middle']],a:1,why:['四部曲第1条：对方退一步，打身体和下线要慎重，打浅点更合理，因为浅点可以引导对方抢出来或跟进来。','Step 1: if they step back, attacking body or foot is risky. The hand is smarter, because it draws them to attack out or follow in.'],tag:['四部曲1','Step 1']},
+{id:7,f:1,me:14,op:13,t:'0:10',z:1,opp:'冲',last:['只剩10秒，你领先1剑。','10 seconds left, you lead by one.'],q:['最后10秒怎么打？','How do you fence the last 10 seconds?'],o:[['一路退到底线躲时间','Retreat to the end line and hide'],['保持主动控制，逼他出手，准备好反或防；双中也是你赢','Stay in control, force them to commit, counter or parry ready; a double wins it for you'],['全力进攻打身体，争取单灯','All-out attack to the body for a single light'],['闭眼长冲','Close your eyes and charge']],a:1,why:['重剑没有优先权，双中两人各得1分。你14:13领先，双中就是15:14获胜。所以不用怕和他同时中，但也不能被动退：被逼出底线会直接失分。','Épée has no right of way: a double gives each fencer a touch. At 14:13 a double makes it 15:14 and you win. So don\'t fear the double, but don\'t retreat passively either: going off the end line gives them the touch.'],tag:['领先 · 重剑双中','Ahead · doubles']},
+{id:8,f:1,me:13,op:14,t:'0:15',z:2,opp:'防',last:['落后1剑，15秒。','Down by one, 15 seconds left.'],q:['这一剑最关键的是什么？','What matters most this touch?'],o:[['双中也行，先出手再说','A double is fine, just go'],['必须单灯：向前压，不暴露意图，先防他攻出来，到警告区找他不愿退的时机','You need a single light: press forward, hide your intention, be ready for their attack, find the moment they won\'t retreat in the warning zone'],['站着等他进攻再反','Stand and wait, then counter'],['只打一下浅点，然后看情况','Attack the hand once and see']],a:1,why:['落后时双中没用：你14他15，比赛结束。你需要单灯，所以更要有准备地向前压，不能乱冲。','Behind, a double does nothing: 14 to their 15 and the bout is over. You need a single light, so press forward with a plan, no wild charges.'],tag:['落后 · 重剑双中','Behind · doubles']},
+{id:9,f:0,me:4,op:3,t:'1:00',z:1,opp:'冲',last:['你计划用反攻得分。','You plan to score with a counter-attack.'],q:['怎么让反攻成功？','How do you make the counter-attack work?'],o:[['先做几次反攻动作试探他','Show a few counter-attacks first to test them'],['用假防假反控制，不提前暴露反攻，等他真的出来再反','Control with fake parries and fake counters, don\'t show the counter early, counter when they really come'],['一直后退等他','Keep retreating'],['提前把剑伸出去等他撞上来','Hold your blade out and let them run into it']],a:1,why:['打保护战术要隐藏真实想法：你想反攻，前面就不要提前把反攻暴露了。','With counter tactics, hide your real plan: if you want to counter-attack, don\'t reveal it early.'],tag:['领先·隐藏意图','Ahead · hide intention']},
+{id:10,f:1,me:6,op:5,t:'2:30',z:2,opp:'冲',last:['上一剑：你防守还击得分了。','Last touch: you scored with a parry-riposte.'],q:['下一剑还要不要继续打防守还击？','Parry-riposte again this touch?'],o:[['一模一样再等他，同一招再来','Exactly the same, wait for them again'],['可以继续打保护战术，但预料他会变：用假防，准备真反或真抢','Stay with counter tactics but expect a change: fake the parry, ready to really counter or attack into it'],['马上改成主动进攻','Switch to attacking right away'],['不管上一剑，想到什么打什么','Forget the last touch, do whatever comes to mind']],a:1,why:['教练的问题：上一剑防守还击得分了吗？还要不要继续？他吃了亏会调整（比如假攻引你防）。用“假防真（反、抢、防）”就能应对他的变化。','The coach\'s question: did the parry-riposte score? Keep going or change? They will adjust after losing (e.g. fake an attack to draw your parry). "Fake parry, real counter / attack-into / parry" handles their change.'],tag:['四部曲2 · 下一剑','Step 2 · Next touch']},
+{id:11,f:0,me:1,op:2,t:'2:20',z:2,opp:'防',last:['上一剑：你直接进攻，被他防守还击。','Last touch: you attacked directly and got parried and riposted.'],q:['下一剑怎么打？','How do you fence this touch?'],o:[['再直接进攻，这次更快','Attack directly again, faster'],['先用浅点试探他防的习惯，再从浅点找打身体或下线的机会','Use hand attacks to test their parry habit, then find the body or foot from there'],['完全不进攻了','Stop attacking altogether'],['直接打下线','Go straight to the foot']],a:1,why:['切记第3、4条：进攻要从浅点去找打身体的机会，不要直接选择打身体；同一个动作不要重复失分。','Rules 3 and 4: find the body through the hand, don\'t go straight for the body; don\'t lose twice to the same action.'],tag:['切记3 · 切记4','Rule 3 · Rule 4']},
+{id:12,f:0,me:4,op:4,t:'0:40',z:2,opp:'冲',last:['4:4，最后一剑定胜负。','4:4, next touch wins.'],q:['他爱冲。最后一剑怎么打？','They love to rush. How do you fence the last touch?'],o:[['抢先冲出去，比他快','Charge first, beat them to it'],['在控制中打保护战术：假防假反，抓他冲出来的时机，准备好第二下','Counter tactics from control: fake parries and fake counters, catch them as they rush out, second action ready'],['往后退到底线','Retreat to the end line'],['只想着打一下，打不中就算了','Think of one action only; if it misses, so be it']],a:1,why:['四部曲第1条：在控制中打保护战术。他爱冲，就让他冲出来，用防、反、抢、蹲、跟去得分；切记第1条：不要只想打一下。','Step 1: fence counter tactics from control. They love to rush, so let them come and score with parry, counter, attack-into, duck or follow-in. Rule 1: never think of just one action.'],tag:['四部曲1 · 切记1','Step 1 · Rule 1']},
+{id:13,f:1,me:8,op:8,t:'1:50',z:0,opp:'冲',last:['你被压到自己的警告区，后面只剩2米。','You\'re pushed into your own warning zone, 2 metres left behind you.'],q:['现在怎么办？','What now?'],o:[['继续退','Keep retreating'],['用假防假反控制住，抓他向前时打保护战术（反、抢、蹲）','Hold with fake parries and fake counters, use your counter tactic (counter, attack-into, duck) when they come forward'],['原地硬站，不管他','Stand rigid and ignore them'],['背对剑道转身跑','Turn and run']],a:1,why:['再退就出底线失分。用假防假反的控制稳住，他向前时就是你打保护战术的机会。','Retreat more and you go off the end and lose the touch. Hold with fake parries and fake counters; when they step forward, that\'s your counter-tactic chance.'],tag:['四部曲1','Step 1']},
+{id:14,f:0,me:2,op:1,t:'2:00',z:2,opp:'反',last:['你打浅点总是差一点够不到，或者太近被他反。','Your hand attacks are always just short, or too close and you get countered.'],q:['问题最可能在哪？','Where is the problem most likely?'],o:[['出剑不够快','Your blade isn\'t fast enough'],['距离不对：先用步伐调整距离，在他够不到你身体的距离打浅点，打完马上衔接','Distance: set it with your feet, hit the hand from where they can\'t reach your body, and link right after'],['应该改打身体','You should attack the body instead'],['应该更用力','You should hit harder']],a:1,why:['浅点要在合适的距离打：太远够不到，太近会被他直接反到身体。步伐调动是找距离的工具。','Hand attacks need the right distance: too far and you miss, too close and they counter to your body. Footwork is how you find distance.'],tag:['距离','Distance']},
+{id:15,f:1,me:10,op:9,t:'1:40',z:1,opp:'冲',last:['他冲过来总是打你的肩和上半身。','When they rush in, they always aim at your shoulder and upper body.'],q:['平时不练、比赛不敢用的那个保护战术是什么？','Which counter tactic do you skip in practice and avoid in bouts?'],o:[['只能后退','You can only retreat'],['下蹲（蹲）：假防控制，等他冲出来打上面时，蹲下去打他','Duck: control with a fake parry, and when they rush in high, duck and hit'],['只能防','You can only parry'],['只能抢攻','You can only attack into it']],a:1,why:['保护战术是“防、反、抢、蹲、跟”五个，蹲是其中之一。他总打你上面，正是蹲的机会。平时不练，比赛就不敢用。','The five counter tactics are parry, counter, attack-into, duck and follow-in. If they always aim high, that\'s your chance to duck. Skip it in practice and you won\'t dare use it in bouts.'],tag:['四部曲1 · 蹲','Step 1 · Duck']},
+{id:16,f:0,me:1,op:3,t:'1:30',z:2,opp:'防',last:['你已经两剑用同一个直接进攻失分。','You\'ve lost two touches with the same direct attack.'],q:['第三剑怎么想？','What do you think for the third touch?'],o:[['这次一定能中，再来','It will land this time, go again'],['换战术：用假打浅点引他防，或者改打保护战术等他出来','Change tactics: fake to the hand to draw the parry, or switch to counter tactics and let them come'],['停下来不打','Stop fencing'],['换成打下线的直接进攻','Switch to a direct attack to the foot']],a:1,why:['切记第4条：不要在同一个战术和动作上重复失分。直接打下线也还是“直接进攻”，没换思路。','Rule 4: never lose repeatedly to the same tactic. A direct attack to the foot is still a direct attack; the thinking hasn\'t changed.'],tag:['切记4','Rule 4']},
+{id:17,f:1,me:10,op:7,t:'5:00',z:2,opp:'冲',last:['第二局开始，你领先3剑。他开始拼命进攻。','Second period, you lead by 3. They start attacking all-out.'],q:['怎么打？','How do you fence?'],o:[['退着耗时间','Back up and run the clock'],['保持主动，用控制打保护战术吃他的进攻；双中对你也没坏处','Stay active, score off their attacks with counter tactics from control; doubles don\'t hurt you'],['跟他对冲','Trade attacks with them'],['完全放弃进攻','Give up attacking completely']],a:1,why:['领先不要被动等待。他越急越会出手，正好用保护战术得分；领先时双中两人各加1分，差距不变，时间却少了。','Ahead, never wait passively. The more desperate they are, the more they commit: perfect for counter tactics. Doubles while ahead keep the gap and burn the clock.'],tag:['领先','Ahead']},
+{id:18,f:1,me:7,op:10,t:'6:00',z:2,opp:'退',last:['第二局刚开始，你落后3剑，时间还很多。','Second period just started, you\'re down 3, plenty of time.'],q:['心态和打法？','Mindset and plan?'],o:[['马上猛冲，要尽快追回来','Charge now to catch up fast'],['不慌：有计划地向前压，一剑一剑追，每剑都准备第二下','Stay calm: press forward with a plan, one touch at a time, second action ready every time'],['先等等看','Wait and see'],['只打防守还击','Only parry-riposte']],a:1,why:['时间还多，不需要冒险。落后要向前打，但要像教练说的那样：先想对方的保护战术，压到警告区再打。','With time left, no need to gamble. Behind means fence forward, but as the coach says: think of their counter first, push to the warning zone, then attack.'],tag:['落后','Behind']},
+{id:19,f:0,me:0,op:0,t:'3:00',z:2,opp:'未知',last:['小组赛第一剑，对手你没见过。','First touch of a pool bout against someone you\'ve never met.'],q:['第一、二剑最该做什么？','What should the first one or two touches be about?'],o:[['先拿一剑再说，直接冲','Grab a touch first, charge'],['用调引和真假浅点试探，看他是冲型、退型、等型还是反型','Use draws and real or fake hand attacks to see if they\'re a rusher, retreater, waiter or counter-attacker'],['完全不动，等他','Don\'t move, wait for them'],['用自己最拿手的动作，不管对手','Use your favourite move no matter who they are']],a:1,why:['四部曲2、3：用调引和假打浅点去观察他的反应。知道他是什么类型，后面每一剑才有方向。','Steps 2 and 3: use draws and fakes to the hand to read their reactions. Once you know their type, every later touch has direction.'],tag:['识别对手','Read the opponent']},
+{id:20,f:1,me:11,op:11,t:'1:10',z:2,opp:'反',last:['上一剑：你真打浅点得分了。','Last touch: you scored on the hand.'],q:['下一剑？','Next touch?'],o:[['再一模一样真打浅点','The exact same hand attack'],['他会防你的浅点：这次假打浅点，看他是反出来还是跟进来，再打保护战术或身体','They\'ll guard the hand now: fake to it, see whether they counter or follow in, then use your counter tactic or go to the body'],['改成直接进攻打身体','Switch to a direct body attack'],['原地等他','Wait in place']],a:1,why:['下一剑要和上一剑有关联。他刚被浅点打中，下一剑一定会对你的浅点有反应，用假打浅点就能利用这个反应。','The next touch must connect to the last. Having just been hit on the hand, they will react to your hand attack, and a fake to the hand uses that reaction.'],tag:['四部曲3 · 下一剑','Step 3 · Next touch']},
+{id:21,f:0,me:3,op:2,t:'1:30',z:3,opp:'退',last:['你把他压到了他的后场，他还在退。','You\'ve pushed them into their back half and they\'re still retreating.'],q:['他在退，要不要进攻？','They\'re backing up. Attack now?'],o:[['马上进攻打身体','Attack the body right away'],['先不急，继续压到警告区，等他不愿意再退的时候打','Not yet: keep pushing into the warning zone and hit when they refuse to retreat'],['停下来让他回来','Stop and let them come back'],['打完一下就退回中场','Attack once then return to the middle']],a:1,why:['进攻打对方不愿意退的时候。他还在退，你的进攻容易落空；到警告区他退不了，才是时机。','Attack when they refuse to retreat. While they still back up, your attack falls short; in the warning zone they can\'t retreat, and that\'s the moment.'],tag:['压迫 · 警告区','Pressure · warning zone']},
+{id:22,f:1,me:12,op:12,t:'0:50',z:2,opp:'反',last:['你打了一个浅点没中，他也没动。','You attacked the hand and missed; they didn\'t move.'],q:['这时候你应该？','What should you be doing now?'],o:[['松一口气，退回来重新开始','Breathe out, step back and reset'],['保持准备，第二下、第三下的保护和进攻已经在手上','Stay ready: your second and third actions are already loaded'],['马上转身看裁判','Turn to look at the referee'],['直接冲身体补一剑','Charge the body to make up for it']],a:1,why:['切记第2条：不能打一下就松，要有第二下和第三下的保护和进攻准备。很多失分就发生在“松”的那一瞬间。','Rule 2: never relax after one action; have a second and third ready. Many touches are lost in that moment of relaxing.'],tag:['切记2','Rule 2']}
+];
+
+/* ===== 连续剑 / chains ===== */
+const CH=[
+{name:['被反了之后','After being countered'],desc:['对手爱反攻，你怎么一步步调整','They love to counter: adjust step by step'],steps:[
+ {f:0,me:2,op:3,t:'2:00',z:2,opp:'反',last:['第1剑：你直接进攻打身体，被他反攻中了。','Touch 1: you attacked the body directly and got counter-attacked.'],q:['下一剑怎么打？','Next touch?'],o:[['再直接进攻，更快','Direct attack again, faster'],['假打浅点引他反出来，准备防或抢','Fake to the hand to draw the counter, parry or attack-into ready'],['一直退','Keep retreating'],['直接打下线','Straight to the foot']],a:1,why:['不在同一个动作上重复失分。他爱反，就把反引出来。','Don\'t lose twice to the same action. They love to counter, so draw it out.'],tag:['切记4','Rule 4']},
+ {f:0,me:3,op:3,t:'1:40',z:2,opp:'反',last:['第2剑：你假打浅点，他果然反出来，你防守还击得分，3:3。','Touch 2: you faked to the hand, they countered as expected, you parry-riposted. 3:3.'],q:['他吃亏了，可能开始不反、改成等你。下一剑？','They got burned and may stop countering and start waiting. Next touch?'],o:[['再一模一样等他反','Same again, wait for the counter'],['继续真假浅点试探；他不出，就二次三次打浅点','Keep testing with real and fake hand attacks; if they don\'t react, go two or three times'],['直接冲身体','Charge the body'],['原地耗着','Stall in place']],a:1,why:['他会变，你也要跟着变。对方不出时，反复打浅点找机会（四部曲4）。','They change, so you change. When they won\'t react, repeat the hand attacks (Step 4).'],tag:['四部曲4','Step 4']},
+ {f:0,me:4,op:3,t:'0:40',z:1,opp:'等',last:['第3剑：你二次浅点打中了，4:3，你领先，在后场，他坚决不出。','Touch 3: your second hand attack landed. 4:3, you lead, in your back half, and they refuse to move.'],q:['最后一剑？','Last touch?'],o:[['退到底线等时间','Retreat to the end line and wait'],['领先不被动：主动调动步伐，抓他向前的时候打，准备第二下','Ahead but not passive: move actively, hit when they come forward, second action ready'],['冲出去一剑定输赢','Charge for one decisive hit'],['站着不动','Stand still']],a:1,why:['领先在后场，不要被动等待，抓对方向前、不愿退时打。','Ahead in your back half: don\'t wait passively; hit when they come forward and won\'t retreat.'],tag:['领先·后场','Ahead · back half']}]},
+{name:['落后追分','Coming from behind'],desc:['9:11落后，怎样把比分追回来','Down 9:11, how to claw back'],steps:[
+ {f:1,me:9,op:11,t:'2:00',z:2,opp:'防',last:['第三局，你落后2剑。','Third period, down by two.'],q:['怎么开始？','How do you start?'],o:[['长冲','Long lunge'],['向前压，先想他攻出来时的保护战术，不暴露意图','Press forward, plan your counter for their attack, hide your intention'],['等他来','Wait for them'],['只打防守还击','Only parry-riposte']],a:1,why:['落后要向前，向前时先想对方的保护战术。','Behind, go forward, and think about their attack and your counter first.'],tag:['落后','Behind']},
+ {f:1,me:9,op:11,t:'1:40',z:4,opp:'防',last:['你把他压到他的警告区，他不愿意再退，手开始动。','You\'ve pushed them into their warning zone. They won\'t retreat and their hand starts moving.'],q:['现在？','Now?'],o:[['继续等他','Keep waiting'],['这就是进攻时机：打他不愿退的时候，并准备第二下','This is the moment: attack while they won\'t retreat, second action ready'],['退回中场','Go back to the middle'],['只假动作不出手','Only fake, never commit']],a:1,why:['警告线区域的进攻，打对方不愿意退的时候。','In the warning zone, attack when they won\'t retreat.'],tag:['警告区','Warning zone']},
+ {f:1,me:10,op:11,t:'1:20',z:2,opp:'冲',last:['你中了，10:11。他急了，开始主动冲出来。','You scored, 10:11. They got anxious and started rushing out.'],q:['下一剑还一味向前吗？','Keep pressing forward blindly?'],o:[['继续向前压','Keep pressing forward'],['换成控制中打保护战术：他冲出来正好用防、反、抢、蹲','Switch to counter tactics from control: they rush out, so parry, counter, attack-into or duck'],['跟他对冲','Trade attacks'],['后退到底线','Retreat to the end line']],a:1,why:['下一剑要根据上一剑变化。他变成冲型，就用保护战术吃他的进攻。','The next touch changes with the last. They became a rusher, so score off their attacks.'],tag:['下一剑 · 四部曲1','Next touch · Step 1']}]},
+{name:['领先守住','Holding a lead'],desc:['13:11领先，最后一分钟','Up 13:11, last minute'],steps:[
+ {f:1,me:13,op:11,t:'1:00',z:1,opp:'冲',last:['你在后场，他一直往前压。','You\'re in your back half; they keep pressing.'],q:['怎么打？','How do you fence?'],o:[['退着等','Back up and wait'],['主动调动，抓他向前不愿退时打','Move actively, hit when they come forward and won\'t retreat'],['冲出去','Charge'],['不动','Stand still']],a:1,why:['领先在后场，不要被动等待。','Ahead in your back half: never wait passively.'],tag:['领先·后场','Ahead · back half']},
+ {f:1,me:14,op:12,t:'0:35',z:1,opp:'冲',last:['他冲过来你反攻，双中，14:12。','They rushed in, you counter-attacked: double, 14:12.'],q:['双中对你来说是？','What does a double mean for you?'],o:[['坏事，要避免','Bad, avoid it'],['好事：领先时双中差距不变，时间在减少，继续控制','Good: ahead, a double keeps the gap and burns time. Stay in control'],['无所谓，下一剑长冲','Doesn\'t matter, lunge next touch'],['要马上改成退守','Switch to retreating']],a:1,why:['重剑双中两人各得1分。你领先，双中让差距不变，时间却少了。','In épée a double gives both a touch. You\'re ahead, so the gap stays and the clock runs.'],tag:['重剑双中','Doubles']},
+ {f:1,me:14,op:12,t:'0:20',z:1,opp:'冲',last:['他假动作很多，想骗你出手。','They fake a lot, trying to make you commit.'],q:['最后一剑？','Last touch?'],o:[['他一动就出手','Go as soon as they move'],['不暴露：假防真反，准备好第二下；双中你就赢','Don\'t show your plan: fake parry, real counter, second action ready; a double wins'],['闭眼长冲','Eyes closed, lunge'],['背对剑道退','Turn your back and retreat']],a:1,why:['隐藏真实想法，用假防真反应对。14:12时双中=15:13获胜。','Hide your intention: fake parry, real counter. At 14:12 a double = 15:13, you win.'],tag:['领先·隐藏意图','Ahead · hide intention']}]}
+];
+
+/* ===== 参数化出题规则 / generator rules ===== */
+const DIR={
+ lead_back:{c:['领先，我在自己后场或警告区','Ahead, I\'m in my back half or warning zone'],t:['主动调动步伐，用假防假反控制，抓他向前、不愿退的时候打','Move actively, control with fake parries and fake counters, hit when they come forward and won\'t retreat'],why:['领先在后场，第一不要被动等待：动作主动做，步伐主动调动，抓对方向前和不愿退的时候打。','Ahead in your back half: never wait passively. Make your actions, move your feet, hit when they come forward and won\'t retreat.']},
+ lead:{c:['领先，我在中场或更靠前','Ahead, I\'m in the middle or further forward'],t:['保持主动控制，用保护战术吃他的进攻，不怕双中','Stay active and in control, score off their attacks with counter tactics, don\'t fear doubles'],why:['领先时不能被动。重剑双中两人各加1分，差距不变但时间减少，对领先方不坏。','Ahead, never passive. A double gives each a touch: gap unchanged, clock running. Not bad for the leader.']},
+ lead_last:{c:['只领先1剑，最后约15秒','Ahead by one, about 15 seconds left'],t:['保持控制逼他出手，准备好反或防；双中你就赢','Stay in control, force them to commit, counter or parry ready; a double wins'],why:['只领先1剑、时间快到：双中=你赢。被动退到底线反而可能被逼出底线失分。','Up by one with time running out: a double = you win. Retreating to the end line risks being pushed off for a touch.']},
+ tie:{c:['平分','Tied'],t:['在控制中打：用调引和假防假反把他的动作引出来','Fence from control: use draws, fake parries and fake counters to bring out their action'],why:['四部曲1、2：在控制中打保护战术和进攻战术，通过调引去完成。','Steps 1 and 2: fence counter and attacking tactics from control, set up by draws.']},
+ tie_back:{c:['平分，我在自己警告区','Tied, I\'m in my own warning zone'],t:['背后没地方了：用假防假反稳住，抓他向前时打保护战术','No room behind: hold with fake parries and fake counters, use your counter when they step forward'],why:['再退就出底线失分；他向前正是你打保护战术的机会。','Retreat more and you go off the end. Them stepping forward is your counter-tactic chance.']},
+ trail:{c:['落后，我在后场、中场或对方后场','Behind, I\'m in my back half, the middle or their back half'],t:['向前压，先想好他攻出来时的保护战术，不暴露意图，压到警告区再进攻','Press forward, plan your counter for their attack, hide your intention, attack once they\'re in the warning zone'],why:['落后肯定要向前打。向前时首先想到对方攻出来的保护战术，把他压到警告线区域再进攻。','Behind, you must fence forward. Think first about their attack and your counter, push them to the warning zone, then attack.']},
+ trail_warn:{c:['落后，对手已在他的警告区','Behind, they\'re already in their warning zone'],t:['他已被压到警告区：抓他不愿再退的时候进攻，准备好第二下','They\'re in the warning zone: attack when they won\'t retreat, second action ready'],why:['警告线区域的进攻，打对方不愿意退的时候。','In the warning zone, attack when they refuse to retreat.']},
+ trail_back:{c:['落后，我被压在自己警告区','Behind, I\'m pushed into my own warning zone'],t:['先用假防假反稳住，不再后退，然后有计划地向前压','First hold with fake parries and fake counters, stop retreating, then press forward with a plan'],why:['落后又在自己警告区：先止住退势，再执行“落后要向前”。','Behind and in your own warning zone: stop the retreat first, then go forward.']},
+ trail_last:{c:['落后，最后约15秒','Behind, about 15 seconds left'],t:['必须单灯：有准备地向前，先防他攻出来，不乱冲找双中','You need a single light: go forward with a plan, ready for their attack, no wild charge for a double'],why:['落后时双中没用：两人各加1分，你还是落后，时间却没了。','Behind, a double is useless: both score, you\'re still behind, and time is gone.']}
+};
+const WD={
+ lead:[[['退到底线附近等他出手，把时间耗掉','Retreat near the end line, wait for them, run the clock'],['领先也不能被动等待；退到底线还可能被逼出底线直接失分。','Even ahead you can\'t wait passively, and near the end line you can be pushed off for a touch.']],[['跟他对冲，抢先打身体','Trade attacks, go for the body first'],['领先没必要冒险；切记3：不要直接选择打身体。','No need to gamble when ahead. Rule 3: don\'t go straight for the body.']]],
+ tie:[[['抢先长冲，一剑打身体','Lunge first, straight to the body'],['切记3：进攻要从浅点去找打身体的机会，不要直接长冲打身体。','Rule 3: find the body through the hand; don\'t lunge straight at it.']],[['一直后退，等他先出手','Keep retreating, let them go first'],['被动后退会把自己逼到底线，也把控制权交给了他。','Passive retreat pins you to the end line and hands them control.']]],
+ trail:[[['站着等他来，靠防守还击追分','Stand and wait, catch up with parry-ripostes'],['落后肯定要向前打，站着等不来分数。','Behind, you must go forward; waiting won\'t bring touches.']],[['先出手再说，双中也行','Just go, a double is fine'],['落后时双中两人各加1分，差距不变，你离输又近一剑。','Behind, a double gives each a touch: gap unchanged, one touch closer to losing.']]]
+};
+const MEANS={
+ 冲:{t:['让他冲出来，用防、反、抢、蹲、跟打保护战术','Let them rush out, then parry, counter, attack-into, duck or follow-in'],why:['他爱冲，正好在控制中打保护战术（四部曲1）。','They love to rush: perfect for counter tactics from control (Step 1).']},
+ 退:{t:['他一退就别追打身体：打浅点，引他抢出来或跟进来','When they retreat, don\'t chase the body: attack the hand to draw them out or make them follow in'],why:['对方退一步，打身体和下线要慎重，打浅点更合理，浅点能引他抢出来或跟进来（四部曲1）。','If they step back, body and foot attacks are risky; the hand is smarter and draws them out (Step 1).']},
+ 等:{t:['真假打浅点；他不出，就二次、三次打浅点，再找身体或下线','Real and fake hand attacks; if they won\'t react, go two or three times, then find body or foot'],why:['对方坚决不出，说明他在死等你最后一下，需要反复二次、三次打浅点（四部曲4）。','If they refuse to react, they\'re waiting for your last action: repeat hand attacks two or three times (Step 4).']},
+ 反:{t:['假打浅点，把他的反引出来，再防或抢','Fake to the hand to draw their counter, then parry or attack into it'],why:['假打浅点是为了找打保护战术的机会；他爱反，就把反引出来吃掉（四部曲3）。','Fakes to the hand look for counter-tactic chances; they love to counter, so draw it out and punish it (Step 3).']},
+ 防:{t:['先用浅点试探他的防，再从浅点找打身体或下线的机会','Test their parry with hand attacks, then find the body or foot from there'],why:['进攻要从浅点去找打身体的机会，不要直接打身体（切记3）。','Find the body through the hand, not directly (Rule 3).']}
+};
+const LAST=[
+ {r:'L',txt:['上一剑：你直接进攻打身体，被他打中。','Last touch: you attacked the body directly and got hit.'],rep:['再直接进攻打身体，这次更快','Direct attack to the body again, faster'],dup:1},
+ {r:'L',txt:['上一剑：你长冲，被他防守还击。','Last touch: you lunged long and got parry-riposted.'],rep:['再长冲一次，距离拉得更远','Lunge again from even further']},
+ {r:'L',txt:['上一剑：你直接打下线，被他反攻打中。','Last touch: you went straight to the foot and got counter-attacked.'],rep:['再打一次下线，蹲得更低','Foot attack again, lower']},
+ {r:'L',txt:['上一剑：你打了一下没中就松了，被他跟进打中。','Last touch: you attacked once, missed, relaxed, and they followed in to hit you.'],rep:['还是打一下，不中就收回来','Again one attack, pull back if it misses']},
+ {r:'W',txt:['上一剑：你防守还击得分了。','Last touch: you scored with a parry-riposte.']},
+ {r:'W',txt:['上一剑：你打浅点得分了。','Last touch: you scored on the hand.']},
+ {r:'D',txt:['上一剑：双中。','Last touch: double.']}
+];
+const FIRST={r:'-',txt:['这是本场第一剑。','First touch of the bout.']};
+const W_BODY={t:['直接打身体，越快越好','Straight at the body, as fast as possible'],why:['切记3：进攻要从浅点去找打身体的机会，不要直接选择打身体。','Rule 3: find the body through the hand; don\'t go straight for the body.']};
+const W_FOOT={t:['直接打下线，出其不意','Straight to the foot, surprise them'],why:['切记3：进攻要从浅点去找机会，不要直接选择打下线。','Rule 3: look for chances through the hand; don\'t go straight for the foot.']};
+const W_ONE={t:['打一下就收，等下一剑再说','One action, then pull back and wait for the next touch'],why:['切记1、2：不要只想着打一下，要有第二下和第三下的准备。','Rules 1 and 2: never think of just one action; be ready with a second and third.']};
+const W_REP=['切记4：不要在同一个战术和动作上重复失分。','Rule 4: never lose twice to the same tactic or action.'];
+
+/* ===== 工具 ===== */
+const R=n=>Math.floor(Math.random()*n),pick=a=>a[R(a.length)];
+const wpick=(a,f)=>{const w=a.map(f);let r=Math.random()*w.reduce((x,y)=>x+y,0),i=0;while((r-=w[i])>0&&i<a.length-1)i++;return a[i]};
+const shuffle=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
+const dirKey=(d,z,tk)=>d>0?(tk==='last'&&d===1?'lead_last':z<=1?'lead_back':'lead'):d===0?(z===0?'tie_back':'tie'):(tk==='last'?'trail_last':z===4?'trail_warn':z===0?'trail_back':'trail');
+
+function piste(z){const x0=10,x1=350,m=(x1-x0)/14,mx=[34,110,165,250,326][z],ox=Math.min(mx+(z>=3?22:46),342);
+return `<svg class="piste" viewBox="0 0 360 54" role="img" aria-label="${esc(P(Z[z]))}">
+<rect x="${x0}" y="14" width="${x1-x0}" height="22" rx="3" fill="#e9edf0"/>
+<rect x="${x0}" y="14" width="${2*m}" height="22" fill="#f3c9c3"/><rect x="${x1-2*m}" y="14" width="${2*m}" height="22" fill="#f3c9c3"/>
+<line x1="180" y1="14" x2="180" y2="36" stroke="#8a969f" stroke-width="1.5"/>
+<line x1="${x0}" y1="14" x2="${x0}" y2="36" stroke="#1c2328" stroke-width="3"/><line x1="${x1}" y1="14" x2="${x1}" y2="36" stroke="#1c2328" stroke-width="3"/>
+<circle cx="${mx}" cy="25" r="7" fill="#e8251a" stroke="#fff" stroke-width="2"/><circle cx="${ox}" cy="25" r="7" fill="#12b76a" stroke="#fff" stroke-width="2"/>
+<text x="${mx}" y="50" fill="#e8251a" font-size="11" text-anchor="middle">${u('me')}</text><text x="${ox}" y="10" fill="#12b76a" font-size="11" text-anchor="middle">${u('opp')}</text>
+<text x="${x0+2}" y="50" fill="#a9b4bc" font-size="9">${lang==='en'?'my end':'我方底线'}</text><text x="${x1-2}" y="50" fill="#a9b4bc" font-size="9" text-anchor="end">${lang==='en'?'their end':'对方底线'}</text></svg>`}
+const board=(sc,right)=>`<div class="board"><div class="score"><div class="side"><span class="lamp me"></span>${u('me')}</div><div class="num">${sc.me} : ${sc.op}</div><div class="side r">${right||u('opp')}<span class="lamp op"></span></div></div>
+ <div class="meta"><span>${P(FMT[sc.f])}</span><span>${u('left')} ${sc.t}</span><span>${state(sc)}</span></div>${piste(sc.z)}</div>`;
+const chips=sc=>`<div class="chips"><span class="chip k">${state(sc)}</span><span class="chip">${P(Z[sc.z])}</span><span class="chip">${u('oppIs')}${on(sc.opp)}, ${od(sc.opp)}</span></div>`;
+
+let stats=S.get('ep_stats',{}),day=S.get('ep_day',{d:'',n:0}),tmr=null;
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+if(day.d!==today())day={d:today(),n:0};
+const paint=()=>{document.getElementById('streak').textContent=u('today',{n:day.n});const v=Object.values(stats),tot=v.reduce((a,b)=>a+b.n,0),ok=v.reduce((a,b)=>a+b.ok,0);document.getElementById('qstat').textContent=tot?u('stat',{n:tot,p:Math.round(ok/tot*100)}):''};
+const tick=()=>{day.n++;S.set('ep_day',day);paint()};
+const rec=(k,ok)=>{const s=stats[k]||{n:0,ok:0};s.n++;if(ok)s.ok++;stats[k]=s;S.set('ep_stats',stats)};
+const startTimer=(div,fn)=>{if(!document.getElementById('timer').checked)return;const bar=div.querySelector('.bar i'),t0=Date.now();tmr=setInterval(()=>{const r=1-(Date.now()-t0)/8000;bar.style.width=Math.max(0,r*100)+'%';if(r<=0)fn(-1)},100)};
+const barH=()=>`<div class="bar" ${document.getElementById('timer').checked?'':'hidden'}><i></i></div>`;
+
+/* 精选题卡片 */
+function card(sc,el,done,head=''){
+ clearInterval(tmr);const ord=shuffle(sc.o.map((t,i)=>i));
+ el.innerHTML=`<div class="card">${head}${board(sc)}${chips(sc)}<div class="last">${P(sc.last)}</div><div class="q">${P(sc.q)}</div>
+ <div>${ord.map(i=>`<button class="opt" data-i="${i}">${P(sc.o[i])}</button>`).join('')}</div>${barH()}<div class="res"></div></div>`;
+ const opts=[...el.querySelectorAll('.opt')],res=el.querySelector('.res');
+ const answer=i=>{clearInterval(tmr);opts.forEach(b=>{b.disabled=true;const k=+b.dataset.i;if(k===sc.a)b.classList.add('ok');else if(k===i)b.classList.add('no')});
+  const ok=i===sc.a;res.innerHTML=`<div class="fb"><b class="${ok?'w':'l'}">${ok?u('right'):i<0?u('late'):u('rethink')}</b>${P(sc.why)}<br><span class="tag">${P(sc.tag)}</span></div><div class="row" style="margin-top:10px"><button class="btn nx">${u('next')}</button></div>`;
+  res.querySelector('.nx').onclick=()=>done(ok);if(sc.id)rec(sc.id,ok);tick()};
+ opts.forEach(b=>b.onclick=()=>answer(+b.dataset.i));startTimer(el,answer)}
+
+/* 随机局面 */
+function gen(){
+ const f=Math.random()<.4?0:1,cap=f?14:4,d=R(7)-3,tk=pick(['long','mid','last']);
+ const lo=f&&tk==='last'?8:0,base=lo+R(cap-Math.abs(d)-lo+1),me=d>=0?base+d:base,op=d>=0?base:base-d;
+ const z=R(5),opp=wpick(Object.keys(MEANS),o=>{const s=stats['o:'+o];return !s?2:1+3*(1-s.ok/s.n)});
+ const L=me+op===0?FIRST:pick(LAST),dk=dirKey(d,z,tk),grp=d>0?'lead':d<0?'trail':'tie';
+ const t={long:f?'2:40':'2:20',mid:'1:00',last:'0:15'}[tk];
+ const w2=[L.dup?W_FOOT:W_BODY,L.r==='L'?{t:L.rep,why:W_REP}:W_ONE];
+ return {f,me,op,t,z,opp,dk,L,steps:[
+  {q:'q1',o:shuffle([{t:DIR[dk].t,why:DIR[dk].why,ok:1},...WD[grp].map(([t,why])=>({t,why}))]),key:'d:'+dk},
+  {q:'q2',o:shuffle([{t:MEANS[opp].t,why:MEANS[opp].why,ok:1},...w2]),key:'o:'+opp}]}
+}
+function genCard(sc,el,done){
+ clearInterval(tmr);const d=sc.me-sc.op;
+ el.innerHTML=`<div class="card">${board(sc)}${chips(sc)}<div class="last">${P(sc.L.txt)}</div><div class="sts"></div></div>`;
+ const box=el.querySelector(".sts");
+ const step=k=>{const s=sc.steps[k],div=document.createElement('div');div.className='step';
+  div.innerHTML=`<div class="q">${k?u('q2',{o:on(sc.opp)}):u('q1')}</div>${s.o.map((o,i)=>`<button class="opt" data-i="${i}">${P(o.t)}</button>`).join('')}${barH()}<div class="res"></div>`;
+  box.appendChild(div);const opts=[...div.querySelectorAll('.opt')],res=div.querySelector('.res');
+  const answer=i=>{clearInterval(tmr);opts.forEach((b,j)=>{b.disabled=true;if(s.o[j].ok)b.classList.add('ok');else if(j===i)b.classList.add('no')});
+   const ok=i>=0&&!!s.o[i].ok,right=s.o.find(o=>o.ok);rec(s.key,ok);
+   let h=`<div class="fb"><b class="${ok?'w':'l'}">${ok?u('right'):i<0?u('late'):u('wrong')}</b>${ok?P(right.why):(i>=0?P(s.o[i].why)+'<br>':'')+u('correctIs')+P(right.why)}</div>`;
+   if(k===1){const r=sc.L.r,n=r==='L'?u('lkL'):r==='W'?u('lkW'):r==='D'?u(d>0?'lkDu':d<0?'lkDd':'lkDt'):u('lkF');
+    h+=`<div class="fb"><b>${u('linkH')}</b>${n}<br>${u('second')}</div><div class="row" style="margin-top:10px"><button class="btn nx">${u('next')}</button></div>`;tick()}
+   res.innerHTML=h;if(k===0)step(1);else res.querySelector('.nx').onclick=done};
+  opts.forEach(b=>b.onclick=()=>answer(+b.dataset.i));startTimer(div,answer);
+  if(k===1)div.scrollIntoView({behavior:'smooth',block:'start'})};
+ step(0)}
+
+let mode=S.get('ep_mode','gen'),lastId=0;
+function nextQ(){const el=document.getElementById('quiz');if(mode==='gen')return genCard(gen(),el,nextQ);
+ const w=QS.map(q=>{const s=stats[q.id];return q.id===lastId?0:!s?3:1+3*(1-s.ok/s.n)});const q=wpick(QS,(x,i)=>w[QS.indexOf(x)]);lastId=q.id;card(q,el,nextQ)}
+
+/* 连续剑 */
+function chains(){document.getElementById('chainList').innerHTML=CH.map((c,i)=>`<button class="opt" data-c="${i}"><b>${P(c.name)}</b><br><span class="small">${P(c.desc)} · ${u('touches3')}</span></button>`).join('');document.getElementById('chain').innerHTML='';
+ document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>runChain(+b.dataset.c,0,0))}
+function runChain(c,k,score){const ch=CH[c],el=document.getElementById('chain');document.getElementById('chainList').innerHTML='';
+ if(k>=ch.steps.length){el.innerHTML=`<div class="card"><h2 style="margin-top:0">${P(ch.name)}: ${score}/3</h2><p>${score===3?u('chDone3'):u('chDoneX')}</p><div class="row"><button class="btn" id="again">${u('again')}</button><button class="btn g" id="back">${u('other')}</button></div></div>`;el.querySelector('#again').onclick=()=>runChain(c,0,0);el.querySelector('#back').onclick=chains;return}
+ card(ch.steps[k],el,ok=>runChain(c,k+1,score+(ok?1:0)),`<div class="small" style="margin-bottom:8px">${u('touchN',{c:P(ch.name),k:k+1,n:ch.steps.length})}</div>`)}
+
+/* 剑间30秒 */
+function rout(){const me=R(14),op=Math.max(0,Math.min(14,me+R(5)-2)),z=R(5),opp=pick(Object.keys(MEANS)),li=R(5),lt=P(U.rLasts[li]);
+ const sc={me,op,z,f:1,t:pick(['2:40','1:30','0:45','0:20']),opp};
+ const steps=[u('rS',{a:me,b:op,s:state(sc)}),u('rT',{t:sc.t}),u('rZ',{z:P(Z[z])}),u('rO',{o:on(opp),d:od(opp),l:lt})];
+ const el=document.getElementById('rout');let a1=-1,a2=-1;
+ el.innerHTML=`<div class="card">${board(sc)}<ol class="steps">${steps.map((s,i)=>`<li><button aria-label="${i+1}">${i+1}</button><div>${esc(s)}</div></li>`).join('')}
+ <li><button aria-label="5">5</button><div style="flex:1">${u('r5a')}<div class="pick" id="p1">${ACT.map((x,i)=>`<button data-i="${i}">${P(x)}</button>`).join('')}</div>${u('r5b')}<div class="pick" id="p2">${SEC.map((x,i)=>`<button data-i="${i}">${P(x)}</button>`).join('')}</div></div></li></ol>
+ <div class="res"></div><div class="row"><button class="btn" id="chk">${u('rChk')}</button><button class="btn g" id="nx">${u('rNew')}</button></div></div>`;
+ el.querySelectorAll('.steps>li>button').forEach(b=>b.onclick=()=>b.parentElement.classList.toggle('done'));
+ const pk=(id,set)=>el.querySelectorAll(`#${id} button`).forEach(b=>b.onclick=()=>{el.querySelectorAll(`#${id} button`).forEach(x=>x.classList.remove('on'));b.classList.add('on');set(+b.dataset.i)});
+ pk('p1',v=>a1=v);pk('p2',v=>a2=v);el.querySelector('#nx').onclick=rout;
+ el.querySelector('#chk').onclick=()=>{const d=me-op;let p=d>0?u(z<=1?'rLeadB':'rLead'):d<0?u('rTrail'):u('rTie');
+  if(a1===0)p+=u('rDirect');if(li===0||li===3)p+=u('rLost');if(a2<0)p+=u('rNo2');
+  el.querySelector('.res').innerHTML=`<div class="fb"><b>${a1>=0?P(ACT[a1])+(a2>=0?' → '+P(SEC[a2]):''):u('rPick')}</b>${p}</div>`}}
+
+/* 复盘 */
+let bouts=S.get('ep_bouts',[]),cur=S.get('ep_cur',null),act=-1;
+const SITZ={领先:'lead',平分:'tie',落后:'trail'},RZ={得:'W',失:'L',双:'D'};
+const ai=a=>typeof a==='number'?a:ACT.findIndex(x=>x[0]===a);
+const norm=x=>({a:ai(x.a),r:RZ[x.r]||x.r,s:SITZ[x.s]||x.s});
+const save=()=>{S.set('ep_bouts',bouts);S.set('ep_cur',cur)};
+const aname=i=>i>=0&&ACT[i]?P(ACT[i]):'?';
+function log(){const el=document.getElementById('log');
+ if(!cur){el.innerHTML=`<div class="card"><div class="grid2"><input type="text" id="on" placeholder="${u('lgName')}"><select id="ot">${Object.keys(OPP).map(t=>`<option value="${t}">${on(t)}</option>`).join('')}</select></div>
+  <div class="grid2" style="margin-top:8px"><select id="of"><option value="0">${P(FMT[0])}</option><option value="1">${P(FMT[1])}</option></select><button class="btn" id="st">${u('lgStart')}</button></div></div>`;
+  el.querySelector('#st').onclick=()=>{cur={name:el.querySelector('#on').value.trim()||u('opp'),type:el.querySelector('#ot').value,f:+el.querySelector('#of').value,date:today(),t:[]};save();log()};stats2();return}
+ const T=cur.t.map(norm),sc=T.reduce((a,x)=>(x.r!=='L'&&a[0]++,x.r!=='W'&&a[1]++,a),[0,0]);
+ el.innerHTML=`<div class="card">${board({me:sc[0],op:sc[1],f:cur.f??(cur.fmt==='淘汰赛'?1:0),t:'',z:2},esc(cur.name))}
+ <p class="small">${u('lgAct')}</p><div class="pick" id="pa">${ACT.map((x,i)=>`<button data-i="${i}" class="${i===act?'on':''}">${P(x)}</button>`).join('')}</div>
+ <p class="small">${u('lgRes')}</p><div class="grid3"><button class="btn" style="background:var(--grn)" data-r="W">${u('lgW')}</button><button class="btn" style="background:var(--red)" data-r="L">${u('lgL')}</button><button class="btn g" data-r="D">${u('lgD')}</button></div>
+ <ul class="tl">${T.map((x,i)=>`<li><span>${i+1}. ${aname(x.a)} <span class="small">(${P(U.sit[x.s]||['',''])})</span></span><span class="${x.r==='W'?'w':x.r==='L'?'l':''}">${P(U.res[x.r])}</span></li>`).join('')}</ul>
+ <div id="al"></div><div class="row"><button class="btn g" id="un">${u('lgUndo')}</button><button class="btn" id="end">${u('lgEnd')}</button></div></div>`;
+ el.querySelectorAll('#pa button').forEach(b=>b.onclick=()=>{act=+b.dataset.i;log()});
+ el.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{if(act<0){el.querySelector('#al').innerHTML=`<div class="warn">${u('lgPickFirst')}</div>`;return}const d=sc[0]-sc[1];cur.t.push({a:act,r:b.dataset.r,s:d>0?'lead':d<0?'trail':'tie'});act=-1;save();log()});
+ el.querySelector('#un').onclick=()=>{cur.t.pop();save();log()};
+ el.querySelector('#end').onclick=()=>{if(cur.t.length){cur.me=sc[0];cur.op=sc[1];bouts.unshift(cur)}cur=null;save();log()};
+ const lost={};T.filter(x=>x.r==='L').forEach(x=>lost[x.a]=(lost[x.a]||0)+1);
+ el.querySelector('#al').innerHTML=Object.entries(lost).filter(([,n])=>n>=2).map(([a,n])=>`<div class="warn">${u('lgRep',{a:aname(+a),n})}</div>`).join('');stats2()}
+function stats2(){const el=document.getElementById('stats');if(!bouts.length){el.innerHTML=`<p class="small">${u('lgNone')}</p>`;return}
+ const m={},sit={lead:[0,0],tie:[0,0],trail:[0,0]};bouts.forEach(b=>b.t.map(norm).forEach(x=>{const r=m[x.a]||(m[x.a]=[0,0,0]);r[x.r==='W'?0:x.r==='L'?1:2]++;if(x.r!=='D'&&sit[x.s])sit[x.s][x.r==='W'?0:1]++}));
+ const rows=Object.entries(m).sort((a,b)=>b[1][1]-a[1][1]),sl=k=>u('when',{s:P(U.sit[k])});
+ const sum=u('lgSum',{n:bouts.length})+'\n'+rows.map(([a,r])=>`${aname(+a)}: ${u('lgWin')}${r[0]} ${u('lgLose')}${r[1]} ${u('lgDbl')}${r[2]}`).join('\n')+'\n'+Object.keys(sit).map(k=>`${sl(k)}: ${u('lgWin')}${sit[k][0]} ${u('lgLose')}${sit[k][1]}`).join('\n');
+ el.innerHTML=`<div class="card"><h2 style="margin-top:0">${u('lgAll',{n:bouts.length})}</h2><table><thead><tr><th>${u('lgAction')}</th><th class="n">${u('lgWin')}</th><th class="n">${u('lgLose')}</th><th class="n">${u('lgDbl')}</th></tr></thead><tbody>${rows.map(([a,r])=>`<tr><td>${aname(+a)}</td><td class="n w">${r[0]}</td><td class="n l">${r[1]}</td><td class="n">${r[2]}</td></tr>`).join('')}</tbody></table>
+ <h2>${u('lgBySit')}</h2><table><thead><tr><th>${u('lgSit')}</th><th class="n">${u('lgWin')}</th><th class="n">${u('lgLose')}</th></tr></thead><tbody>${Object.keys(sit).map(k=>`<tr><td>${sl(k)}</td><td class="n w">${sit[k][0]}</td><td class="n l">${sit[k][1]}</td></tr>`).join('')}</tbody></table>
+ <ul class="tl">${bouts.slice(0,8).map(b=>`<li><span>${esc(b.date)} ${esc(b.name)} <span class="small">${OPP[b.type]?on(b.type):esc(b.type)}</span></span><span>${b.me}:${b.op}</span></li>`).join('')}</ul>
+ <div class="row"><button class="btn g" id="cp">${u('lgCopy')}</button><span class="small" id="cpm"></span></div></div>`;
+ el.querySelector('#cp').onclick=()=>{try{navigator.clipboard.writeText(sum).then(()=>el.querySelector('#cpm').textContent=u('lgCopied'),()=>el.querySelector('#cpm').textContent=u('lgCopyFail'))}catch(e){el.querySelector('#cpm').textContent=u('lgCopyFail')}}}
+
+/* 讲义 + 规则表 */
+const REF={zh:`<h2>重剑比赛四部曲</h2><p class="small" style="margin-top:0">庹教练讲义原文整理</p>
+<div class="card"><h3>1. 控制</h3><p>在控制中打保护战术和进攻战术。通过假防假反的控制去完成（防、反、抢、蹲、跟）的保护战术，或者通过假防假反的控制来抓对手向前或者不退时的进攻（身体和下线）。如果对方退一步，打身体和下线的进攻要慎重，打浅点更合理，因为浅点可以引导对方抢出来或者跟进来，再完成保护战术。</p>
+<h3>2. 引导及控制</h3><p>通过调引及控制，完成调引后的假防假反控制来打保护战术。通常用假防真（反、抢、防）、假反真（防、抢、反）来应对。</p>
+<h3>3. 真假打浅点</h3><p>假打浅点：寻找是否有打保护战术的机会。真打浅点：观察是否有打身体的机会。真打浅点时对方最容易抢攻和跟进，所以速度一定要快，打完后衔接的保护动作也一定要快。</p>
+<h3>4. 对方坚决不出</h3><p>真假打浅点对方都不出，说明他在死等你的最后一下。需要反复二次、三次打浅点，才能找到打身体和打下线的机会。</p></div>
+<div class="card"><h3>切记</h3><ol><li>不要只想着打一下</li><li>不能打一下就松，要有第二下和第三下的保护和进攻准备</li><li>进攻要从浅点去寻找打身体的机会，不要直接选择打身体和打下线</li><li>不要在同一个战术和动作上重复失分</li></ol></div>
+<div class="card"><h3>领先的时候</h3><p>在后场，第一不要被动等待，动作要主动做，步伐要主动调动；后场进攻抓对方向前、向前不愿意退的时候打。打保护战术时要隐藏真实想法：想反攻，前面就不要提前把反攻暴露了。</p>
+<h3>落后的时候</h3><p>肯定要向前打。向前的过程中，首先想到对方攻出来的保护战术；想打什么不要提前暴露；把对手压到警告线区域后再进攻，打对方不愿意再退的时候。</p>
+<h3>常见问题</h3><p>进攻和保护都一样：下一剑的思路要和上一剑有关联。上一剑防守还击得分了吗？还要不要继续？还是换个战术？</p></div>
+<dl class="card"><dt>术语</dt><dt>浅点</dt><dd>手腕、前臂等最近的有效部位</dd><dt>下线</dt><dd>腿、脚</dd><dt>防 / 反 / 抢 / 蹲 / 跟</dt><dd>防守还击 / 反攻 / 抢攻 / 下蹲躲闪 / 跟进</dd><dt>保护战术</dt><dd>对方出手后，用防反抢蹲跟去得分</dd></dl>`,
+en:`<h2>The Four-Step Épée Plan</h2><p class="small" style="margin-top:0">Translated from Coach Tuo's handout</p>
+<div class="card"><h3>1. Control</h3><p>Fence both counter tactics and attacks from control. Use fake parries and fake counters to set up your counter tactics (parry, counter-attack, attack-into, duck, follow-in), or to catch the opponent with an attack (body or foot) when they come forward or won't retreat. If the opponent steps back, be careful attacking the body or foot; the hand is smarter, because a hand attack draws them to attack out or follow in, and then you use your counter tactic.</p>
+<h3>2. Draw and control</h3><p>Use draws and control, then fake parries and fake counters after the draw, to set up counter tactics. Usually: fake parry, real (counter, attack-into, parry); fake counter, real (parry, attack-into, counter).</p>
+<h3>3. Real and fake hand attacks</h3><p>A fake to the hand looks for a chance to use your counter tactics. A real hand attack checks whether the body is open. When you attack the hand for real, opponents most easily attack into it or follow in, so it must be fast, and the counter action after it must be linked fast too.</p>
+<h3>4. When they refuse to react</h3><p>If they don't react to real or fake hand attacks, they are waiting for your final action. Repeat the hand attack two or three times to open up the body and foot.</p></div>
+<div class="card"><h3>Never forget</h3><ol><li>Never think of just one action</li><li>Never relax after one action; be ready with a second and third, both counter and attack</li><li>Look for the body through the hand; don't go straight for the body or foot</li><li>Never lose twice to the same tactic or action</li></ol></div>
+<div class="card"><h3>When you're ahead</h3><p>In your back half, first: never wait passively. Make your own actions and move your feet. Attack when they come forward and won't retreat. With counter tactics, hide your real plan: if you want to counter-attack, don't reveal it early.</p>
+<h3>When you're behind</h3><p>You must fence forward. While moving forward, think first about their attack and your counter. Don't reveal what you plan. Push them into the warning zone, then attack when they refuse to retreat further.</p>
+<h3>Common problem</h3><p>For attacks and counters alike, each touch's thinking must connect to the last. Did the parry-riposte score? Keep going, or change tactics?</p></div>
+<dl class="card"><dt>Terms</dt><dt>Hand attack (浅点)</dt><dd>The nearest target: wrist, hand, forearm</dd><dt>Low line (下线)</dt><dd>Leg and foot</dd><dt>防 / 反 / 抢 / 蹲 / 跟</dt><dd>Parry-riposte / counter-attack / attack into their action / duck / follow-in</dd><dt>Counter tactics (保护战术)</dt><dd>Scoring off the opponent's action with those five</dd></dl>`};
+function rules(){const T=(h,rows)=>`<div class="card"><table class="stack"><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((x,i)=>`<td data-l="${h[i]}">${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+ const en=lang==='en',H=en?[['Situation','Correct answer','Why'],['Score','Wrong option','Why it\'s wrong'],['Opponent','Correct answer','Why'],['Last touch','Wrong option']]:[['局面','正确答案','理由'],['比分状态','错误选项','为什么错'],['对手类型','正确答案','理由'],['上一剑','错误选项']];
+ const G={lead:U.sit.lead,tie:U.sit.tie,trail:U.sit.trail};
+ return `<h2>${en?'Question rules (for the coach to review)':'出题规则（请教练审核）'}</h2><p class="small" style="margin-top:0">${en?'Random situations are generated and marked strictly from these tables. Change a table and every question follows.':'随机局面完全按下面这几张表出题和判对错。改这几张表，所有题目就跟着改。'}</p>`+
+ `<h3>${en?'Table 1 · Direction (score, time, position)':'表1 · 大方向（由比分、时间、位置决定）'}</h3>`+T(H[0],Object.values(DIR).map(x=>[P(x.c),P(x.t),P(x.why)]))+
+ `<h3>${en?'Table 2 · Wrong direction options':'表2 · 大方向的错误选项'}</h3>`+T(H[1],Object.entries(WD).flatMap(([g,a])=>a.map(([t,w])=>[P(G[g]),P(t),P(w)])))+
+ `<h3>${en?'Table 3 · Method (opponent type)':'表3 · 手段（由对手类型决定）'}</h3>`+T(H[2],Object.entries(MEANS).map(([k,x])=>[on(k)+': '+od(k),P(x.t),P(x.why)]))+
+ `<h3>${en?'Table 4 · Last touch and wrong method options':'表4 · 上一剑与手段的错误选项'}</h3>`+T(H[3],[...LAST.map(l=>[P(l.txt),P(l.rep||W_ONE.t)]),[en?'Any situation':'任何情况',P(W_BODY.t)+(en?' (or straight to the foot)':'（或直接打下线）')]])+
+ `<p class="small">${en?'Combinations: 7 score gaps × 3 time bands × 5 positions × 5 opponent types × 7 last-touch cases × 2 formats ≈ 7,000 situations. But there are only 9 directions (Table 1) × 5 methods (Table 3) = 45 correct-answer pairs. The situation keeps changing; these 45 judgements are what she is building.':'组合数：比分差7种 × 时间3档 × 位置5个 × 对手5类 × 上一剑7种 × 赛制2种，约7,000种局面；但对应的正确答案只有表1的9种 × 表3的5种 = 45种组合。局面一直在变，背后要形成的判断就是这45个。'}</p>`}
+
+/* 导航与语言 */
+const NAV={quiz:[['情景','判断'],['Scenarios','Decide']],chain:[['连续剑','下一剑'],['Chains','Next touch']],rout:[['剑间','30秒'],['Between','30 sec']],log:[['复盘','记录'],['Review','Log']],ref:[['四部曲','讲义'],['Plan','Handout']]};
+let view='quiz';
+const go=v=>{view=v;document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));clearInterval(tmr);
+ if(v==='quiz')nextQ();if(v==='chain')chains();if(v==='rout')rout();if(v==='log')log();if(v==='ref'){document.getElementById('refBody').innerHTML=REF[lang];document.getElementById('rules').innerHTML=rules()}window.scrollTo(0,0)};
+function setLang(l){lang=l;S.set('ep_lang',l);document.documentElement.lang=l==='en'?'en':'zh-CN';document.title=u('title');
+ document.querySelectorAll('[data-u]').forEach(e=>e.textContent=u(e.dataset.u));
+ document.querySelectorAll('#lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===l));
+ document.querySelectorAll('#nav button').forEach(b=>{const n=P(NAV[b.dataset.v]);b.innerHTML=`<b>${n[0]}</b>${n[1]}`});
+ document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));paint();go(view)}
+document.querySelectorAll('#lang button').forEach(b=>b.onclick=()=>setLang(b.dataset.l));
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;S.set('ep_mode',mode);document.querySelectorAll('#mode button').forEach(x=>x.classList.toggle('on',x.dataset.m===mode));nextQ()});
+document.getElementById('timer').onchange=nextQ;
+setLang(lang);
+}
+</script>
+</body>
+</html>
